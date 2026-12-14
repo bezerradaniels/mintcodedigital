@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/"],
+        disallow: ["/api/", "/en/thank-you", "/pt/obrigado", "/es/gracias"],
       },
       {
         userAgent: [
@@ -26,7 +26,7 @@ export default function robots(): MetadataRoute.Robots {
           "Meta-ExternalAgent",
         ],
         allow: ["/", "/llms.txt", "/llms-full.txt"],
-        disallow: ["/api/"],
+        disallow: ["/api/", "/en/thank-you", "/pt/obrigado", "/es/gracias"],
       },
     ],
     host: base,

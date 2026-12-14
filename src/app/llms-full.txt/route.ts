@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
-import { site, services, method, portfolio } from "@/content/site";
-import { posts } from "@/content/blog";
-import { trilhas, articles, glossary } from "@/content/academy";
+import { site, getSiteContent } from "@/content/site";
+import { getBlogPosts } from "@/content/blog";
+import {
+  getAcademyTrilhas,
+  getAcademyArticles,
+  getAcademyGlossary,
+} from "@/content/academy";
+import {
+  LOCALES,
+  LOCALE_META,
+  homePath,
+  servicePath,
+  contactPath,
+  blogPath,
+  academyPath,
+  glossaryPath,
+} from "@/lib/i18n";
 
 export const dynamic = "force-static";
 
@@ -18,73 +32,89 @@ function stripHtml(html: string): string {
 
 export function GET() {
   const base = site.url.replace(/\/$/, "");
+  const en = getSiteContent("en");
 
   const sections: string[] = [
-    `# ${site.name} — Documentación Completa (LLMs & AI Agents)`,
+    `# ${site.name} — Complete Multilingual Documentation (LLMs & AI Agents)`,
     "",
-    `> ${site.tagline}`,
+    `> ${en.ui.tagline}`,
     "",
-    "## 1. Sobre Mintcode",
-    "Mintcode es una agencia digital enfocada en resultados medibles: creación de sitios web rápidos y orientados a la conversión, campañas de tráfico pago en Google Ads y Meta Ads optimizadas por ventas/contactos reales, y posicionamiento en motores de búsqueda y asistentes de IA (SEO, AEO y GEO).",
+    "## 1. About Mintcode",
+    "Mintcode is a 100% online global digital agency focused on measurable growth: fast, conversion-oriented websites, paid traffic campaigns on Google Ads and Meta Ads optimized for real leads and sales, and organic visibility across search engines and AI assistants (SEO, AEO, and GEO). Available in English (/en), Portuguese (/pt), and Spanish (/es).",
     "",
-    "### Canales oficiales",
-    `- Web: ${base}`,
-    `- Solicitar diagnóstico / presupuesto: ${base}/contacto`,
+    "### Official Channels",
+    `- Website: ${base}`,
+    ...LOCALES.map(
+      (lang) =>
+        `- ${LOCALE_META[lang].nativeName}: ${base}${homePath(lang)} | Contact: ${base}${contactPath(lang)}`,
+    ),
     `- WhatsApp: https://wa.me/${site.contact.whatsappNumber} (${site.contact.whatsappDisplay})`,
-    `- E-mail: ${site.contact.email}`,
+    `- Email: ${site.contact.email}`,
     `- Instagram: ${site.contact.instagramUrl}`,
     "",
-    "## 2. Servicios en detalle",
-    ...services.flatMap((s) => [
-      `### ${s.n}. ${s.name} (${base}/servicios/${s.slug})`,
-      s.long,
-      "",
-      "**Qué incluye:**",
-      ...s.included.map((item) => `- ${item}`),
-      "",
-      `**${s.typesTitle}:**`,
-      ...s.types.map(([t, d]) => `- **${t}**: ${d}`),
-      "",
-      "**Preguntas frecuentes (FAQ):**",
-      ...s.faq.map(([q, a]) => `- **${q}**\n  ${a}`),
-      "",
-    ]),
-    "## 3. Método de trabajo en 4 pasos",
-    ...method.map(([t, d], i) => `${i + 1}. **${t}**: ${d}`),
+    "## 2. Services by Language",
+    ...LOCALES.flatMap((lang) => {
+      const content = getSiteContent(lang);
+      return [
+        `### ${LOCALE_META[lang].nativeName} (${LOCALE_META[lang].htmlLang})`,
+        ...content.services.flatMap((s) => [
+          `#### ${s.n}. ${s.name} (${base}${servicePath(lang, s.key)})`,
+          s.long,
+          "",
+          "**Included:**",
+          ...s.included.map((item) => `- ${item}`),
+          "",
+          `**${s.typesTitle}:**`,
+          ...s.types.map(([t, d]) => `- **${t}**: ${d}`),
+          "",
+          "**FAQ:**",
+          ...s.faq.map(([q, a]) => `- **${q}**\n  ${a}`),
+          "",
+        ]),
+      ];
+    }),
+    "## 3. 4-Step Method (English)",
+    ...en.method.map(([t, d], i) => `${i + 1}. **${t}**: ${d}`),
     "",
-    "## 4. Portafolio de sitios publicados",
-    ...portfolio.map(
+    "## 4. Published Portfolio",
+    ...en.portfolio.map(
       (p) =>
         `- **${p.name}** (${p.segment}) — https://${p.url}\n  ${p.desc} (${p.tags.join(", ")})`,
     ),
     "",
-    "## 5. Artículos del Blog",
-    ...posts.flatMap((p) => [
-      `### ${p.title}`,
-      `URL: ${base}/blog/${p.slug} | Fecha: ${p.date} | Lectura: ${p.minutes} min`,
-      `Resumen: ${p.excerpt}`,
-      "",
-      stripHtml(p.body),
-      "",
+    "## 5. Blog Articles (English, Portuguese, Spanish)",
+    ...LOCALES.flatMap((lang) => [
+      `### Blog — ${LOCALE_META[lang].nativeName}`,
+      ...getBlogPosts(lang).flatMap((p) => [
+        `#### ${p.title}`,
+        `URL: ${base}${blogPath(lang, p.slug)} | Date: ${p.date} | Read: ${p.minutes} min`,
+        `Summary: ${p.excerpt}`,
+        "",
+        stripHtml(p.body),
+        "",
+      ]),
     ]),
-    "## 6. Mintcode Academy (Guías y Fórmulas)",
-    ...trilhas.map((t) => `- **Ruta ${t.name}** (${base}/academy/${t.slug}): ${t.desc}`),
+    "## 6. Mintcode Academy (English Guides & Formulas)",
+    ...getAcademyTrilhas("en").map(
+      (t) => `- **${t.name}** (${base}${academyPath("en", t.slug)}): ${t.desc}`,
+    ),
     "",
-    ...articles.flatMap((a) => [
-      `### ${a.title} (${base}/academy/${a.trilha}/${a.slug})`,
-      `Nivel: ${a.level} | Lectura: ${a.minutes} min`,
-      `Resumen: ${a.summary.join(" ")}`,
-      a.formula ? `Fórmula: ${a.formula[1]}` : "",
+    ...getAcademyArticles("en").flatMap((a) => [
+      `### ${a.title} (${base}${academyPath("en", `${a.trilha}/${a.slug}`)})`,
+      `Level: ${a.level} | Read: ${a.minutes} min`,
+      `Summary: ${a.summary.join(" ")}`,
+      a.formula ? `Formula: ${a.formula[1]}` : "",
       "",
       stripHtml(a.body.replace("{{formula}}", "")),
       "",
     ]),
-    "## 7. Glosario de Marketing Digital A–Z",
-    ...glossary.map((g) => `- **${g.term}**: ${g.def}`),
+    "## 7. Digital Marketing Glossary A–Z (English)",
+    `URL: ${base}${glossaryPath("en")} (PT: ${base}${glossaryPath("pt")}, ES: ${base}${glossaryPath("es")})`,
+    ...getAcademyGlossary("en").map((g) => `- **${g.term}**: ${g.def}`),
     "",
   ];
 
-  return new NextResponse(sections.filter((line) => line !== undefined).join("\n"), {
+  return new NextResponse(sections.join("\n"), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, s-maxage=86400",

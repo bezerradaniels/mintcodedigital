@@ -1,58 +1,78 @@
 import { NextResponse } from "next/server";
-import { site, services, method, portfolio } from "@/content/site";
-import { posts } from "@/content/blog";
-import { trilhas, articles, glossary } from "@/content/academy";
+import { site, getSiteContent } from "@/content/site";
+import { getBlogPosts } from "@/content/blog";
+import {
+  getAcademyTrilhas,
+  getAcademyArticles,
+  getAcademyGlossary,
+} from "@/content/academy";
+import {
+  LOCALES,
+  LOCALE_META,
+  homePath,
+  servicePath,
+  contactPath,
+  blogPath,
+  academyPath,
+  glossaryPath,
+} from "@/lib/i18n";
 
 export const dynamic = "force-static";
 
 export function GET() {
   const base = site.url.replace(/\/$/, "");
+  const en = getSiteContent("en");
 
   const lines: string[] = [
     `# ${site.name}`,
     "",
-    `> ${site.tagline} Agencia digital especializada en creación de sitios web de alta conversión, gestión de tráfico pago (Google Ads, Performance Max, Meta Ads) y posicionamiento orgánico en buscadores e inteligencia artificial (SEO, AEO, GEO).`,
+    `> ${en.ui.tagline} Global digital agency specializing in high-converting websites, paid traffic management (Google Ads, Performance Max, Meta Ads), and search & AI visibility (SEO, AEO, GEO). Available in English, Portuguese, and Spanish.`,
     "",
-    "## Información de contacto y contratación",
-    `- Sitio web oficial: ${base}`,
-    `- Página de contacto y presupuesto: ${base}/contacto`,
-    `- WhatsApp comercial: https://wa.me/${site.contact.whatsappNumber} (${site.contact.whatsappDisplay})`,
-    `- Correo electrónico: ${site.contact.email}`,
-    `- Instagram: ${site.contact.instagramUrl}`,
-    `- Horario de atención: ${site.contact.hours}`,
-    `- Contexto completo para LLMs: ${base}/llms-full.txt`,
-    "",
-    "## Servicios principales",
-    ...services.map(
-      (s) =>
-        `- [${s.name}](${base}/servicios/${s.slug}): ${s.long} Incluye: ${s.included.join(", ")}.`,
+    "## Official Languages & Entry Points",
+    ...LOCALES.map(
+      (lang) =>
+        `- **${LOCALE_META[lang].nativeName}** (${LOCALE_META[lang].htmlLang}): ${base}${homePath(lang)} | Contact: ${base}${contactPath(lang)}`,
     ),
     "",
-    "## Metodología de trabajo",
-    ...method.map(([title, desc], i) => `${i + 1}. **${title}**: ${desc}`),
+    "## Contact & Engagement (100% Online · Global)",
+    `- Official website: ${base}`,
+    `- Contact & proposal request (EN): ${base}${contactPath("en")}`,
+    `- WhatsApp: https://wa.me/${site.contact.whatsappNumber} (${site.contact.whatsappDisplay})`,
+    `- Email: ${site.contact.email}`,
+    `- Instagram: ${site.contact.instagramUrl}`,
+    `- Full LLM documentation: ${base}/llms-full.txt`,
     "",
-    "## Casos de portafolio en línea",
-    ...portfolio.map(
+    "## Core Services (EN / PT / ES)",
+    ...en.services.map(
+      (s) =>
+        `- **${s.name}**: ${s.long} URLs: [EN](${base}${servicePath("en", s.key)}) · [PT](${base}${servicePath("pt", s.key)}) · [ES](${base}${servicePath("es", s.key)})`,
+    ),
+    "",
+    "## 4-Step Method",
+    ...en.method.map(([title, desc], i) => `${i + 1}. **${title}**: ${desc}`),
+    "",
+    "## Live Portfolio",
+    ...en.portfolio.map(
       (p) => `- **${p.name}** (${p.segment}) — https://${p.url}: ${p.desc}`,
     ),
     "",
-    "## Artículos del Blog",
-    ...posts.map(
-      (p) => `- [${p.title}](${base}/blog/${p.slug}): ${p.excerpt}`,
+    "## Blog Highlights (English)",
+    ...getBlogPosts("en").map(
+      (p) => `- [${p.title}](${base}${blogPath("en", p.slug)}): ${p.excerpt}`,
     ),
     "",
-    "## Mintcode Academy (Guías educativas de marketing digital)",
-    ...trilhas.map(
-      (t) => `- [Ruta ${t.name}](${base}/academy/${t.slug}): ${t.desc}`,
+    "## Mintcode Academy (English Tracks & Guides)",
+    ...getAcademyTrilhas("en").map(
+      (t) => `- [${t.name}](${base}${academyPath("en", t.slug)}): ${t.desc}`,
     ),
-    ...articles.map(
+    ...getAcademyArticles("en").map(
       (a) =>
-        `- [${a.title}](${base}/academy/${a.trilha}/${a.slug}): ${a.lead}`,
+        `- [${a.title}](${base}${academyPath("en", `${a.trilha}/${a.slug}`)}): ${a.lead}`,
     ),
     "",
-    "## Glosario de Marketing Digital",
-    `- [Glosario A–Z completo](${base}/academy/glosario)`,
-    ...glossary.map((g) => `- **${g.term}**: ${g.def}`),
+    "## Digital Marketing Glossary",
+    `- [English A–Z Glossary](${base}${glossaryPath("en")}) · [Português](${base}${glossaryPath("pt")}) · [Español](${base}${glossaryPath("es")})`,
+    ...getAcademyGlossary("en").map((g) => `- **${g.term}**: ${g.def}`),
     "",
   ];
 

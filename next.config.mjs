@@ -33,12 +33,33 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      { source: "/servicos", destination: "/servicios", permanent: true },
-      { source: "/servicos/criacao-de-sites", destination: "/servicios/creacion-de-sitios-web", permanent: true },
-      { source: "/servicos/trafego-pago", destination: "/servicios/trafico-pago", permanent: true },
-      { source: "/servicos/seo", destination: "/servicios/seo", permanent: true },
-      { source: "/contato", destination: "/contacto", permanent: true },
-      { source: "/academy/glossario", destination: "/academy/glosario", permanent: true },
+      // Spanish legacy routes -> /es/...
+      { source: "/servicios", destination: "/es/servicios", permanent: true },
+      { source: "/servicios/:slug", destination: "/es/servicios/:slug", permanent: true },
+      { source: "/contacto", destination: "/es/contacto", permanent: true },
+      { source: "/gracias", destination: "/es/gracias", permanent: true },
+      { source: "/academy/glosario", destination: "/es/academy/glosario", permanent: true },
+
+      // Portuguese legacy routes -> /pt/...
+      { source: "/servicos", destination: "/pt/servicos", permanent: true },
+      { source: "/servicos/:slug", destination: "/pt/servicos/:slug", permanent: true },
+      { source: "/contato", destination: "/pt/contato", permanent: true },
+      { source: "/obrigado", destination: "/pt/obrigado", permanent: true },
+      { source: "/academy/glossario", destination: "/pt/academy/glossario", permanent: true },
+
+      // English unprefixed routes -> /en/...
+      { source: "/services", destination: "/en/services", permanent: true },
+      { source: "/services/:slug", destination: "/en/services/:slug", permanent: true },
+      { source: "/contact", destination: "/en/contact", permanent: true },
+      { source: "/thank-you", destination: "/en/thank-you", permanent: true },
+      { source: "/academy/glossary", destination: "/en/academy/glossary", permanent: true },
+
+      // Shared legacy unprefixed routes
+      { source: "/blog", destination: "/en/blog", permanent: true },
+      { source: "/blog/:slug", destination: "/es/blog/:slug", permanent: true },
+      { source: "/academy", destination: "/en/academy", permanent: true },
+      { source: "/academy/:trilha", destination: "/es/academy/:trilha", permanent: true },
+      { source: "/academy/:trilha/:slug", destination: "/es/academy/:trilha/:slug", permanent: true },
     ];
   },
 };

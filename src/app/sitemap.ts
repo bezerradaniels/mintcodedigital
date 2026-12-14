@@ -1,74 +1,68 @@
 import type { MetadataRoute } from "next";
-import { site, services } from "@/content/site";
-import { posts } from "@/content/blog";
-import { trilhas, articles } from "@/content/academy";
+import { site, getServices } from "@/content/site";
+import { getBlogPosts } from "@/content/blog";
+import { getAcademyTrilhas, getAcademyArticles } from "@/content/academy";
+import {
+  LOCALES,
+  homePath,
+  servicesPath,
+  servicePath,
+  contactPath,
+  blogPath,
+  academyPath,
+  glossaryPath,
+} from "@/lib/i18n";
+import { getLocalizedAlternates } from "@/lib/components";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url.replace(/\/$/, "");
-  const lastMod = "2026-11-18";
+  const lastMod = "2026-12-14";
 
-  const entries: MetadataRoute.Sitemap = [
-    {
-      url: `${base}/`,
-      lastModified: lastMod,
-      changeFrequency: "weekly",
-      priority: 1.0,
+  const makeEntry = (
+    path: string,
+    changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"],
+    priority: number,
+    lastModified = lastMod,
+  ): MetadataRoute.Sitemap[number] => ({
+    url: `${base}${path}`,
+    lastModified,
+    changeFrequency,
+    priority,
+    alternates: {
+      languages: getLocalizedAlternates(path).languages,
     },
-    {
-      url: `${base}/servicios`,
-      lastModified: lastMod,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    ...services.map((s) => ({
-      url: `${base}/servicios/${s.slug}`,
-      lastModified: lastMod,
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    })),
-    {
-      url: `${base}/contacto`,
-      lastModified: lastMod,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${base}/blog`,
-      lastModified: lastMod,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    ...posts.map((p) => ({
-      url: `${base}/blog/${p.slug}`,
-      lastModified: p.date,
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    })),
-    {
-      url: `${base}/academy`,
-      lastModified: lastMod,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${base}/academy/glosario`,
-      lastModified: lastMod,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    ...trilhas.map((t) => ({
-      url: `${base}/academy/${t.slug}`,
-      lastModified: lastMod,
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    })),
-    ...articles.map((a) => ({
-      url: `${base}/academy/${a.trilha}/${a.slug}`,
-      lastModified: lastMod,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
-  ];
+  });
+
+  const entries: MetadataRoute.Sitemap = [];
+
+  for (const lang of LOCALES) {
+    entries.push(makeEntry(homePath(lang), "weekly", 1.0));
+    entries.push(makeEntry(servicesPath(lang), "weekly", 0.9));
+
+    for (const s of getServices(lang)) {
+      entries.push(makeEntry(servicePath(lang, s.key), "weekly", 0.9));
+    }
+
+    entries.push(makeEntry(contactPath(lang), "monthly", 0.8));
+    entries.push(makeEntry(blogPath(lang), "weekly", 0.8));
+
+    for (const p of getBlogPosts(lang)) {
+      entries.push(makeEntry(blogPath(lang, p.slug), "monthly", 0.7, p.date));
+    }
+
+    entries.push(makeEntry(academyPath(lang), "weekly", 0.8));
+    entries.push(makeEntry(glossaryPath(lang), "monthly", 0.7));
+
+    for (const t of getAcademyTrilhas(lang)) {
+      entries.push(makeEntry(academyPath(lang, t.slug), "monthly", 0.7));
+    }
+
+    for (const a of getAcademyArticles(lang)) {
+      entries.push(
+        makeEntry(academyPath(lang, `${a.trilha}/${a.slug}`), "monthly", 0.6),
+      );
+    }
+  }
 
   return entries;
 }
