@@ -104,6 +104,7 @@ function buildGlobalGraph(lang: Locale): Record<string, unknown>[] {
       image: absUrl(site.url, "/assets/og-image.jpg"),
       email: site.contact.email,
       telephone: `+${site.contact.whatsappNumber}`,
+      address: { "@type": "PostalAddress", ...site.address },
       sameAs: [site.contact.instagramUrl],
       contactPoint: [
         {

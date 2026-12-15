@@ -1,3 +1,12 @@
+// RFC 8288 Link header for the homepage: Markdown alternate, llms.txt and the MCP server card.
+const homeLinks = (lang) =>
+  [
+    `</md/${lang}>; rel="alternate"; type="text/markdown"`,
+    '</llms.txt>; rel="describedby"; type="text/plain"',
+    '</llms-full.txt>; rel="describedby"; type="text/plain"',
+    '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+  ].join(", ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   compress: true,
@@ -7,6 +16,23 @@ const nextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value: [
+              '</llms.txt>; rel="describedby"; type="text/plain"',
+              '</llms-full.txt>; rel="describedby"; type="text/plain"',
+              '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+            ].join(", "),
+          },
+        ],
+      },
+      ...["en", "pt", "es"].map((lang) => ({
+        source: `/${lang}`,
+        headers: [{ key: "Link", value: homeLinks(lang) }],
+      })),
       {
         source: "/assets/:path*",
         headers: [

@@ -66,6 +66,16 @@ export const ROUTE_SLUGS = {
     es: "academy",
     en: "academy",
   },
+  about: {
+    pt: "sobre",
+    es: "nosotros",
+    en: "about",
+  },
+  terms: {
+    pt: "termos",
+    es: "terminos",
+    en: "terms",
+  },
   glossary: {
     pt: "glossario",
     es: "glosario",
@@ -160,6 +170,10 @@ export function contactPath(lang: Locale): string {
 
 export function thanksPath(lang: Locale): string {
   return `/${lang}/${ROUTE_SLUGS.thanks[lang]}`;
+}
+
+export function companyPath(lang: Locale, key: "about" | "terms"): string {
+  return `/${lang}/${ROUTE_SLUGS[key][lang]}`;
 }
 
 export function blogPath(lang: Locale, slug?: string): string {
@@ -269,6 +283,11 @@ export function translatePath(
   // Thanks
   if (isSlugOf("thanks", first)) {
     return `${thanksPath(toLang)}${hash}`;
+  }
+
+  // About & terms
+  for (const key of ["about", "terms"] as const) {
+    if (isSlugOf(key, first)) return `${companyPath(toLang, key)}${hash}`;
   }
 
   // Blog index & article

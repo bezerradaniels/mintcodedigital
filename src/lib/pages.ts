@@ -27,6 +27,7 @@ import {
   type Trilha,
   type AcademyArticle,
 } from "@/content/academy";
+import { COMPANY_PAGES, type CompanyPageKey } from "@/content/company";
 import {
   type Locale,
   LOCALE_META,
@@ -34,6 +35,7 @@ import {
   servicesPath,
   servicePath,
   contactPath,
+  companyPath,
   blogPath,
   academyPath,
   glossaryPath,
@@ -1248,6 +1250,45 @@ export const contactPageContent = (lang: Locale) => {
         inLanguage: meta.htmlLang,
         isPartOf: { "@id": `${base}/#website` },
         mainEntity: { "@id": `${base}/#organization` },
+      },
+    ],
+  };
+};
+
+// ============================================================ ABOUT & TERMS
+export const companyPageContent = (lang: Locale, key: CompanyPageKey) => {
+  const page = COMPANY_PAGES[key][lang];
+  const pagePath = companyPath(lang, key);
+
+  return {
+    active: "",
+    main: `<section class="page-hero aurora">
+  <div class="wrap stack-md">
+    <h1 class="h1">${gradTitle(page.h1)}</h1>
+    <p class="lead lead--wide">${esc(page.lead)}</p>
+  </div>
+</section>
+<section class="section section--tight">
+  <div class="wrap"><div class="prose">${page.sections
+    .map(
+      (s) =>
+        `<h2>${esc(s.title)}</h2>${s.paragraphs.map((t) => `<p>${esc(t)}</p>`).join("")}`,
+    )
+    .join("")}</div></div>
+</section>`,
+    schema: [
+      breadcrumbSchema([
+        { name: getBlogUI(lang).homeBreadcrumb, path: homePath(lang) },
+        { name: page.label, path: pagePath },
+      ]),
+      {
+        "@type": key === "about" ? "AboutPage" : "WebPage",
+        name: page.seoTitle,
+        description: page.seoDescription,
+        url: absUrl(site.url, pagePath),
+        inLanguage: LOCALE_META[lang].htmlLang,
+        isPartOf: { "@id": `${base}/#website` },
+        about: { "@id": `${base}/#organization` },
       },
     ],
   };
