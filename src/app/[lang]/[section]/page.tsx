@@ -9,14 +9,19 @@ import {
   servicesPath,
   contactPath,
   thanksPath,
+  companyPath,
 } from "@/lib/i18n";
+import { COMPANY_PAGES } from "@/content/company";
 import { getLocalizedAlternates } from "@/lib/components";
 import { PageShell } from "@/lib/pageShell";
 import {
   servicesPageContent,
   contactPageContent,
   thanksPageContent,
+  companyPageContent,
 } from "@/lib/pages";
+
+const COMPANY_KEYS = ["about", "terms"] as const;
 
 export const dynamicParams = false;
 
@@ -25,6 +30,7 @@ export function generateStaticParams() {
     { lang, section: ROUTE_SLUGS.services[lang] },
     { lang, section: ROUTE_SLUGS.contact[lang] },
     { lang, section: ROUTE_SLUGS.thanks[lang] },
+    ...COMPANY_KEYS.map((key) => ({ lang, section: ROUTE_SLUGS[key][lang] })),
   ]);
 }
 
@@ -78,6 +84,23 @@ export async function generateMetadata({
     };
   }
 
+  const companyKey = COMPANY_KEYS.find((k) => section === ROUTE_SLUGS[k][lang]);
+  if (companyKey) {
+    const path = companyPath(lang, companyKey);
+    const { seoTitle, seoDescription } = COMPANY_PAGES[companyKey][lang];
+    return {
+      title: seoTitle,
+      description: seoDescription,
+      alternates: getLocalizedAlternates(path),
+      openGraph: {
+        locale: ogLocale,
+        url: `${site.url}${path}`,
+        title: seoTitle,
+        description: seoDescription,
+      },
+    };
+  }
+
   return {};
 }
 
@@ -102,6 +125,12 @@ export default async function LocalizedSectionPage({
   if (section === ROUTE_SLUGS.thanks[lang]) {
     const page = thanksPageContent(lang);
     return <PageShell lang={lang} currentPath={thanksPath(lang)} {...page} />;
+  }
+
+  const companyKey = COMPANY_KEYS.find((k) => section === ROUTE_SLUGS[k][lang]);
+  if (companyKey) {
+    const page = companyPageContent(lang, companyKey);
+    return <PageShell lang={lang} currentPath={companyPath(lang, companyKey)} {...page} />;
   }
 
   notFound();

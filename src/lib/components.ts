@@ -15,6 +15,7 @@ import {
   getEquivalentTrilhaSlug,
   getEquivalentArticlePath,
 } from "@/content/academy";
+import { COMPANY_PAGES } from "@/content/company";
 import {
   type Locale,
   LOCALE_META,
@@ -23,6 +24,7 @@ import {
   homePath,
   servicePath,
   contactPath,
+  companyPath,
   blogPath,
   academyPath,
   translatePath,
@@ -236,6 +238,9 @@ export const header = ({
 };
 
 // ---------------------------------------------------------------- Footer
+const companyLink = (lang: Locale, key: "about" | "terms"): string =>
+  `<a href="${esc(companyPath(lang, key))}">${esc(COMPANY_PAGES[key][lang].label)}</a>`;
+
 export const footer = (lang: Locale = "en"): string => {
   const { ui, services } = getSiteContent(lang);
   return `<footer class="site-footer">
@@ -253,6 +258,8 @@ export const footer = (lang: Locale = "en"): string => {
         <a href="${esc(getWaLink(lang))}" target="_blank" rel="noopener">${esc(ui.wa.navLabel)}</a>
         <a href="mailto:${esc(site.contact.email)}">${esc(ui.footer.emailLabel)}</a>
         <a href="${esc(site.contact.instagramUrl)}" target="_blank" rel="noopener">Instagram</a>
+        ${companyLink(lang, "about")}
+        ${companyLink(lang, "terms")}
       </div>
     </div>
     <div class="footer-rule" aria-hidden="true"></div>
@@ -267,7 +274,7 @@ export const footerSimple = (lang: Locale = "en"): string => {
   <div class="footer-simple-in">
     <a class="brand-link" href="${esc(homePath(lang))}" aria-label="${esc(ui.header.brandAriaLabel)}">${logo({ tone: "light", size: 30 })}</a>
     <span>${esc(ui.footer.simpleSummary)} · <a href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a></span>
-    <nav aria-label="${esc(ui.footer.navAriaLabel)}"><a href="#servicos">${esc(ui.footer.servicesTitle)}</a><a href="#portfolio">${esc(ui.footer.portfolioLabel)}</a><a href="${esc(blogPath(lang))}">${esc(ui.footer.blogLabel)}</a><a href="${esc(academyPath(lang))}">${esc(ui.footer.academyLabel)}</a><a href="${esc(contactPath(lang))}">${esc(ui.footer.contactTitle)}</a><a href="${esc(getWaLink(lang))}" target="_blank" rel="noopener">${esc(ui.wa.navLabel)}</a></nav>
+    <nav aria-label="${esc(ui.footer.navAriaLabel)}"><a href="#servicos">${esc(ui.footer.servicesTitle)}</a><a href="#portfolio">${esc(ui.footer.portfolioLabel)}</a>${companyLink(lang, "about")}<a href="${esc(blogPath(lang))}">${esc(ui.footer.blogLabel)}</a><a href="${esc(academyPath(lang))}">${esc(ui.footer.academyLabel)}</a><a href="${esc(contactPath(lang))}">${esc(ui.footer.contactTitle)}</a><a href="${esc(getWaLink(lang))}" target="_blank" rel="noopener">${esc(ui.wa.navLabel)}</a>${companyLink(lang, "terms")}</nav>
     <span>© ${site.year} ${esc(site.name)} · ${esc(ui.footer.globalBadge)}</span>
   </div>
 </footer>`;

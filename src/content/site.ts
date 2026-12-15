@@ -23,6 +23,12 @@ export const site = {
     instagramUrl: "https://instagram.com/mintcode.devs",
   },
 
+  // Published in the Organization JSON-LD. Add addressLocality, addressRegion,
+  // streetAddress or postalCode here if the business wants them public.
+  address: {
+    addressCountry: "BR",
+  },
+
   analytics: {
     gtmId: "GTM-TDFVMKJH",
     ga4Id: "G-97RQ2P9J91",

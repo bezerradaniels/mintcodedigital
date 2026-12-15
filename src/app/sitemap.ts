@@ -8,6 +8,7 @@ import {
   servicesPath,
   servicePath,
   contactPath,
+  companyPath,
   blogPath,
   academyPath,
   glossaryPath,
@@ -44,6 +45,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
 
     entries.push(makeEntry(contactPath(lang), "monthly", 0.8));
+    entries.push(makeEntry(companyPath(lang, "about"), "monthly", 0.6));
+    entries.push(makeEntry(companyPath(lang, "terms"), "yearly", 0.3));
     entries.push(makeEntry(blogPath(lang), "weekly", 0.8));
 
     for (const p of getBlogPosts(lang)) {
