@@ -1,4 +1,6 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { isValidLeadEmail } from "@/lib/email";
 
 type Locale = "en" | "pt" | "es";
 
@@ -7,8 +9,18 @@ const DEFAULT_FROM = "Mintcode <hola@mintcode.digital>";
 const MIN_SECONDS = 3;
 const IP_INTERVAL_MS = 20_000;
 const IP_PER_HOUR = 10;
+// Caps for the whole form. The per-IP limit relies on x-forwarded-for, which the
+// client can forge, so these are what bounds inbox flooding and Resend usage.
+const GLOBAL_PER_HOUR = 20;
+const GLOBAL_PER_DAY = 60;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+const TOKEN_MAX_AGE_MS = DAY_MS;
 
 const ipLog = new Map<string, number[]>();
+let globalLog: number[] = [];
+// Tokens that already produced (or are producing) an email, with their expiry.
+const usedTokens = new Map<string, number>();
 
 interface RouteCopy {
   htmlLang: string;
@@ -167,17 +179,66 @@ function isValidInternationalPhone(raw: string): boolean {
   return digits.length >= 8 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
 }
 
-function ipAllowed(ip: string): boolean {
+function sendAllowed(ip: string): boolean {
   const now = Date.now();
-  const prev = (ipLog.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+  globalLog = globalLog.filter((t) => now - t < DAY_MS);
+  const lastHour = globalLog.filter((t) => now - t < HOUR_MS).length;
+  if (globalLog.length >= GLOBAL_PER_DAY || lastHour >= GLOBAL_PER_HOUR) {
+    return false;
+  }
+
+  for (const [key, times] of ipLog) {
+    if (times.every((t) => now - t >= HOUR_MS)) ipLog.delete(key);
+  }
+  const prev = (ipLog.get(ip) ?? []).filter((t) => now - t < HOUR_MS);
   const ok =
     prev.length < IP_PER_HOUR &&
     (prev.length === 0 || now - Math.max(...prev) >= IP_INTERVAL_MS);
   if (ok) {
     prev.push(now);
     ipLog.set(ip, prev);
+    globalLog.push(now);
   }
   return ok;
+}
+
+function sign(payload: string, secret: string): string {
+  return createHmac("sha256", secret)
+    .update(`send-lead-form-token:${payload}`)
+    .digest("base64url");
+}
+
+function createToken(secret: string): string {
+  const payload = `${Date.now()}.${randomBytes(12).toString("base64url")}`;
+  return `${payload}.${sign(payload, secret)}`;
+}
+
+/** Age of a valid, unexpired, unused token in ms; null otherwise. */
+function tokenAge(token: string, secret: string): number | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const expected = Buffer.from(sign(`${parts[0]}.${parts[1]}`, secret));
+  const given = Buffer.from(parts[2]);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return null;
+  }
+  const now = Date.now();
+  for (const [t, expiry] of usedTokens) {
+    if (expiry <= now) usedTokens.delete(t);
+  }
+  const age = now - Number(parts[0]);
+  if (!Number.isFinite(age) || age < 0 || age >= TOKEN_MAX_AGE_MS) return null;
+  return usedTokens.has(token) ? null : age;
+}
+
+/** Issues the signed timestamp the form sends back, so fill time is measured server-side. */
+export function GET() {
+  const apiKey = cleanEnv(process.env.RESEND_API_KEY);
+  const headers = { "Cache-Control": "no-store" };
+  if (!apiKey.startsWith("re_")) {
+    return NextResponse.json({ ok: false }, { status: 503, headers });
+  }
+  return NextResponse.json({ ok: true, token: createToken(apiKey) }, { headers });
 }
 
 function renderEmailHtml(vars: {
@@ -288,7 +349,7 @@ export async function POST(req: NextRequest) {
     .join(", ");
 
   const validPhone = isValidInternationalPhone(whatsapp);
-  const validEmail = /^\S+@\S+\.\S+$/.test(email);
+  const validEmail = isValidLeadEmail(email);
 
   if (nome.length < 2 || !validEmail || !validPhone || !servicos) {
     return NextResponse.json(
@@ -297,9 +358,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Anti-spam: filled honeypot field or too-fast submission receives silent success.
-  const elapsed = Number(input.elapsed ?? 0);
-  if (text(input.website, 10) !== "" || elapsed < MIN_SECONDS) {
+  // Anti-spam: a filled honeypot field receives silent success.
+  if (text(input.website, 10) !== "") {
     return NextResponse.json({ ok: true, lang });
   }
 
@@ -311,9 +371,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const token = text(input.token, 200);
+  const age = tokenAge(token, apiKey);
+  if (age === null) {
+    return NextResponse.json(
+      { ok: false, message: copy.sendFailed, code: "token_invalid" },
+      { status: 409 },
+    );
+  }
+  // Too-fast submission also receives silent success.
+  if (age < MIN_SECONDS * 1000) {
+    return NextResponse.json({ ok: true, lang });
+  }
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!ipAllowed(ip)) {
+  if (!sendAllowed(ip)) {
     return NextResponse.json(
       { ok: false, message: copy.rateLimited },
       { status: 429 },
@@ -383,6 +456,8 @@ export async function POST(req: NextRequest) {
     `${copy.plainReceivedAt}: ${when}`,
   ].filter(Boolean);
 
+  // Reserved before the request so parallel posts cannot reuse it; released on failure.
+  usedTokens.set(token, Date.now() + TOKEN_MAX_AGE_MS);
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -400,6 +475,7 @@ export async function POST(req: NextRequest) {
       }),
     });
     if (!res.ok) {
+      usedTokens.delete(token);
       const errBody = await res.text().catch(() => "");
       console.error("[send-lead] Resend error:", res.status, errBody);
       return NextResponse.json(
@@ -412,6 +488,7 @@ export async function POST(req: NextRequest) {
       );
     }
   } catch (err) {
+    usedTokens.delete(token);
     console.error("[send-lead] Fetch error:", err);
     return NextResponse.json(
       {

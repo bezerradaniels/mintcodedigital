@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isValidLeadEmail } from "@/lib/email";
 
 declare global {
   interface Window {
@@ -352,6 +353,26 @@ export function SiteBehaviors() {
       const submitIn = submit ? $(".btn-in", submit) : null;
       const submitDefaultHtml = submitIn ? submitIn.innerHTML : "";
 
+      let token = "";
+      let tokenRequest: Promise<void> | null = null;
+      const loadToken = () => {
+        tokenRequest ??= fetch(form.dataset.endpoint || "/api/send-lead", {
+          cache: "no-store",
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((body: { token?: string } | null) => {
+            token = body?.token ?? "";
+          })
+          .catch(() => {
+            token = "";
+          })
+          .finally(() => {
+            tokenRequest = null;
+          });
+        return tokenRequest;
+      };
+      void loadToken();
+
       const showErr = (msg: string) => {
         if (!err) return;
         err.textContent = msg;
@@ -392,7 +413,7 @@ export function SiteBehaviors() {
         }
         if (n === "email") {
           const v = (fd.get("email") || "").toString().trim();
-          return !/^\S+@\S+\.\S+$/.test(v) ? ui.errEmail : "";
+          return !isValidLeadEmail(v) ? ui.errEmail : "";
         }
         if (n === "whatsapp") {
           const v = (fd.get("whatsapp") || "").toString().trim();
@@ -444,7 +465,6 @@ export function SiteBehaviors() {
           servicos: fd.getAll("servicos").map(String),
           mensagem: (fd.get("mensagem") || "").toString().trim(),
           website: (fd.get("website") || "").toString(),
-          elapsed: Math.round(performance.now() / 1000),
           page_url: location.origin + location.pathname,
           lang,
         };
@@ -483,8 +503,9 @@ export function SiteBehaviors() {
               "Content-Type": "application/json",
               Accept: "application/json",
             },
-            body: JSON.stringify(data),
+            body: JSON.stringify({ ...data, token }),
           });
+          if (r.status === 409 || !token) void loadToken();
           if (!r.ok) {
             let serverMsg = "";
             try {
@@ -510,6 +531,7 @@ export function SiteBehaviors() {
           return;
         }
 
+        void loadToken();
         if (submit) submit.disabled = false;
         if (submitIn) submitIn.innerHTML = submitDefaultHtml;
         track("generate_lead", {
